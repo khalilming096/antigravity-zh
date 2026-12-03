@@ -200,7 +200,7 @@ function flatten(obj, out) {
   if (supplemented) console.log(`本地补充 ${supplemented} 条`);
 
   // 本地补充字典（插件市场远端目录文案 + 快捷键命令名 + aria-label 片段 + 插件分类）
-  for (const name of ['extra.json', 'extra2.json', 'extra3.json', 'extra4.json']) {
+  for (const name of ['extra.json', 'extra2.json', 'extra3.json', 'extra4.json', 'extra5.json', 'extra6.json']) {
     const extraPath = path.join(__dirname, 'dict', name);
     if (!fs.existsSync(extraPath)) continue;
     const extra = JSON.parse(fs.readFileSync(extraPath, 'utf8'));

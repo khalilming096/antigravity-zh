@@ -2,7 +2,7 @@
 
 给 [Antigravity](https://antigravity.google)（Google 的 AI 编程 IDE / 桌面端）做**全中文界面**的工具集。
 
-适配版本：**v2.35.2**（此前 2.35.x 均可用）。
+适配版本：**v2.37.0**（v2.35.x / v2.36.x 同样可用，watcher 会自动重打）。
 
 ---
 
@@ -24,7 +24,7 @@ Antigravity 的界面是 Electron + React，**完全没有 i18n 框架**——12
 | 模型名被误译（`Orchestrator` → 「编排器」） | `MODEL` 白名单自动还原英文 |
 | **原生右键菜单始终英文**（DOM 注入够不着 Electron 原生菜单） | preload 层 hook `ipcRenderer.invoke('window:show-context-menu')`，递归翻译 `items[].label` |
 
-最终：**约 4000 条字典 + 36 条模板 + 原生菜单 IPC hook**，界面覆盖率约 95%。
+最终：**约 4300 条字典 + 36 条模板 + 原生菜单 IPC hook**，界面覆盖率约 95%。
 
 ---
 
@@ -242,10 +242,10 @@ node tools/check-asar.js C:\path\app.asar   # 或手动指定
 
 ```
 asar: C:\Users\...\resources\app.asar
-asar size: 7162313 | dataStart: 309056
-preload entry size: 477426 | extracted: 477278
+asar size: 7246508 | dataStart: 309576
+preload entry size: 531585 | extracted: 531437
 marker present: true
-字典条目: 4019
+字典条目: 4299
 动态模板: 36
 原生右键 hook: true
 probe \u667a\u80fd\u4f53 -> true
@@ -269,14 +269,17 @@ node tools/test-translate.js
 
 用 Chrome DevTools Protocol 操作运行中的 App，比截图 + 模拟点击可靠得多（不受 DPI 缩放影响）。
 
-先带调试端口启动：
+先带调试端口启动（**注意**：装了 `usage-monitor` 插件的话，它会把快捷方式的 Arguments 改成 `--remote-debugging-port=0`，端口变随机，必须从 `DevToolsActivePort` 读，不能写死 9222）：
 
 ```powershell
 $env:ELECTRON_RUN_AS_NODE = $null   # 某些终端会话会继承这个变量，Electron 会变成 Node 模式秒退
 Stop-Process -Name Antigravity,language_server -Force -ErrorAction SilentlyContinue
 Start-Process "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe" -ArgumentList "--remote-debugging-port=9222"
 Start-Sleep 32
+Get-Content "$env:APPDATA\Antigravity\DevToolsActivePort" -First 1   # 实际端口，通常不是 9222
 ```
+
+`tools/verify-ui.js` / `tools/scan-settings.js` 会自动解析端口（优先 `CDP_PORT` 环境变量，其次 `DevToolsActivePort` 首行，最后退回 9222）。
 
 然后：
 
@@ -316,13 +319,24 @@ settings-nav-item-Provide Feedback   -Account
 antigravity-zh/
 ├── sync.js                  ← 主脚本：拉远程字典 + 合并 + 注入右键 hook + 重打补丁
 ├── dict/
-│   ├── extra.json           ← 28 条：插件市场远端目录长描述
-│   ├── extra2.json          ← 68 条：快捷键命令名 + aria 片段
-│   ├── extra3.json          ←  8 条：aria-label 拼装片段
-│   └── extra4.json          ← 39 条：插件分类标题
+│   ├── extra.json           ←  28 条：插件市场远端目录长描述
+│   ├── extra2.json          ←  68 条：快捷键命令名 + aria 片段
+│   ├── extra3.json          ←   8 条：aria-label 拼装片段
+│   ├── extra4.json          ←  39 条：插件分类标题
+│   ├── extra5.json          ← 119 条：v2.37.0 新增功能（轨迹统计 / 连接器 / 计划审批 / 创建副本）
+│   └── extra6.json          ←  70 条：通用操作动词 + 菜单项（打开对话 / 检查更新 / 全部接受…）
 └── tools/
     ├── check-asar.js        ← 校验注入结果
+    ├── check-extra.js       ← 校验 dict/extra*.json 与现有字典的冲突
     ├── test-translate.js    ← 离线测 translateText
+    ├── test-context-menu.js ← 离线测右键菜单 hook（items[].label 递归翻译）
+    ├── verify-ui.js         ← 自动解析端口，dump 侧栏/标题栏 + 英文残留
+    ├── scan-settings.js     ← 遍历 11 个设置页标签，按标签分组列出英文残留
+    ├── diff-ui.js           ← 从运行中的 /main.js 提取候选文案并与字典做差集
+    ├── filter-todo.js       ← 粗筛：剔除错误信息 / 类型名 / 标识符
+    ├── filter-ui.js         ← 精筛：剔除 ELK 布局参数 / 主题颜色注册表 / CSS 类名
+    ├── coverage.js          ← 统计 v2.37.0 文案覆盖率
+    ├── locate-elk.js        ← 定位 ELK 布局库字节区段（供 diff-ui 排除）
     ├── cdp.js               ← CDP：text / click / eval
     ├── cdp-nav.js           ← CDP：按 testid 切页
     ├── sweep.js             ← CDP：连续多步 dump
@@ -465,6 +479,41 @@ $wc = New-Object Net.WebClient
 $wc.Encoding = [Text.Encoding]::UTF8
 $wc.DownloadString($url)
 ```
+
+### 版本升级（v2.35.2 → v2.37.0 实测）
+
+**18. 升级瞬间会抢在 watcher 前面**
+
+Autoupdater 解包后立刻拉起的进程，可能比 watcher 的自动修复早几秒（实测进程 `21:47:21` 启动、asar `21:47:25` 才被修补），于是这一轮会话加载的是**未打补丁的 preload**，界面全英文。手动重启一次即可。
+
+判别方法：`check-asar.js` 显示 `marker present: true` 但界面仍英文 → 就是进程早于修补启动。
+
+**19. UI bundle 不在 asar 里，要连本地 HTTP 服务拿**
+
+v2.37.0 的 `dist/` 只有 178 个小文件，最大的就是 `preload.js`（521 KB）。真正的 UI 代码由内置 HTTPS 服务提供：
+
+```
+https://127.0.0.1:<UI_PORT>/main.js     ← 13.2 MB，真正的 React bundle
+https://127.0.0.1:<UI_PORT>/             ← index.html，含 window.__APP_CONFIG__
+```
+
+端口在 CDP `/json/list` 的 page url 里（`https://127.0.0.1:8801/?settingsOpen=true...`）。`tools/diff-ui.js` 就是从这里拉的。
+
+**20. asar header 的 `offset` 是字符串**
+
+`dataStart + hit.v.offset` 会做字符串拼接而不是加法，得 `dataStart + Number(hit.v.offset)`。另外 header JSON 尾部有 pickle 对齐 padding，`JSON.parse` 会报 `Unexpected non-whitespace character after JSON`，要先 `slice(0, lastIndexOf('}')+1)`。
+
+**21. 提取文案必须先按字节位置排除内部库**
+
+新 bundle 直接跑正则会混进上千条无关文案：
+
+| 区段 | 约占 | 内容 |
+|---|---|---|
+| `org.eclipse.elk` / `elk.layered` | 1.67 MB | ELK 图布局算法的参数名与说明 |
+| `editorBackground` 附近 | 0.82 MB | Monaco / VS Code 主题颜色注册表 |
+| `list.hoverBackground` 附近 | 0.80 MB | 同上（workbench 颜色） |
+
+`tools/diff-ui.js` 先算这些锚点的 `indexOf` 范围（前后各留 150–400 KB），落在区间内的直接丢弃。不做这一步，252 条里会有 176 条是 ELK 参数。
 
 ---
 

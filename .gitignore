@@ -1,7 +1,16 @@
 node_modules/
 _hans/
 _asar_preload.js
+_asar_preload.js
 *.bak-*
 *.log
 .DS_Store
 Thumbs.db
+
+# 扫描中间产物（体积大 / 机器相关）
+tools/_main_v237.js
+tools/_ui_bundle.js
+tools/_*.txt
+tools/menu.png
+tools/_root.js
+tools/_test_hook.js
