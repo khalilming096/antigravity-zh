@@ -14,3 +14,6 @@ tools/_*.txt
 tools/menu.png
 tools/_root.js
 tools/_test_hook.js
+tools/_ui_v237.js
+tools/_ui_v238.js
+tools/_main_v237.js

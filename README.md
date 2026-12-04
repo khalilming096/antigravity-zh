@@ -1,8 +1,8 @@
-# antigravity-zh
+﻿# antigravity-zh
 
 给 [Antigravity](https://antigravity.google)（Google 的 AI 编程 IDE / 桌面端）做**全中文界面**的工具集。
 
-适配版本：**v2.37.0**（v2.35.x / v2.36.x 同样可用，watcher 会自动重打）。
+适配版本：**v2.38.0**（v2.35.x – v2.37.x 同样可用，watcher 会自动重打）。
 
 ---
 
@@ -24,7 +24,7 @@ Antigravity 的界面是 Electron + React，**完全没有 i18n 框架**——12
 | 模型名被误译（`Orchestrator` → 「编排器」） | `MODEL` 白名单自动还原英文 |
 | **原生右键菜单始终英文**（DOM 注入够不着 Electron 原生菜单） | preload 层 hook `ipcRenderer.invoke('window:show-context-menu')`，递归翻译 `items[].label` |
 
-最终：**约 4300 条字典 + 36 条模板 + 原生菜单 IPC hook**，界面覆盖率约 95%。
+最终：**约 4400 条字典 + 36 条模板 + 原生菜单 IPC hook**，界面覆盖率约 95%。
 
 ---
 
@@ -245,7 +245,7 @@ asar: C:\Users\...\resources\app.asar
 asar size: 7246508 | dataStart: 309576
 preload entry size: 531585 | extracted: 531437
 marker present: true
-字典条目: 4299
+字典条目: 4392
 动态模板: 36
 原生右键 hook: true
 probe \u667a\u80fd\u4f53 -> true
@@ -324,7 +324,8 @@ antigravity-zh/
 │   ├── extra3.json          ←   8 条：aria-label 拼装片段
 │   ├── extra4.json          ←  39 条：插件分类标题
 │   ├── extra5.json          ← 119 条：v2.37.0 新增功能（轨迹统计 / 连接器 / 计划审批 / 创建副本）
-│   └── extra6.json          ←  70 条：通用操作动词 + 菜单项（打开对话 / 检查更新 / 全部接受…）
+│   ├── extra6.json          ←  70 条：通用操作动词 + 菜单项（打开对话 / 检查更新 / 全部接受…）
+│   └── extra7.json          ←  93 条：v2.38.0 新增（节日装饰 / Chrome 配置导入 / API 密钥 / 语音反馈标签）
 └── tools/
     ├── check-asar.js        ← 校验注入结果
     ├── check-extra.js       ← 校验 dict/extra*.json 与现有字典的冲突
@@ -480,7 +481,7 @@ $wc.Encoding = [Text.Encoding]::UTF8
 $wc.DownloadString($url)
 ```
 
-### 版本升级（v2.35.2 → v2.37.0 实测）
+### 版本升级（v2.35.2 → v2.38.0 实测）
 
 **18. 升级瞬间会抢在 watcher 前面**
 
@@ -490,7 +491,7 @@ Autoupdater 解包后立刻拉起的进程，可能比 watcher 的自动修复�
 
 **19. UI bundle 不在 asar 里，要连本地 HTTP 服务拿**
 
-v2.37.0 的 `dist/` 只有 178 个小文件，最大的就是 `preload.js`（521 KB）。真正的 UI 代码由内置 HTTPS 服务提供：
+v2.38.0 的 `dist/` 只有 178 个小文件，最大的就是 `preload.js`（521 KB）。真正的 UI 代码由内置 HTTPS 服务提供：
 
 ```
 https://127.0.0.1:<UI_PORT>/main.js     ← 13.2 MB，真正的 React bundle
